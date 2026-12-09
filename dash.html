@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUBYRED Attendance Dashboard</title>
+<style>
+:root{--r:#8b1a1a;--bg:#f6f1f1;--c:#fff;--t:#222;--b:#e4d6d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1010;--c:#2a1a1a;--t:#f3e8e8;--b:#4a2a2a}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--r);color:#fff;padding:14px 18px;font-weight:700}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:16px;margin-bottom:12px}
+input,select{padding:10px;margin:4px 0;border:1px solid var(--b);border-radius:8px;font-size:15px;background:var(--bg);color:var(--t);max-width:100%}
+button{background:var(--r);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filters label{font-size:12px;display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;text-align:center}
+.kpi b{font-size:26px;display:block}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid var(--b);text-align:left;white-space:nowrap}
+.bar{height:10px;background:#d9534f55;border-radius:5px;min-width:80px}.bar i{display:block;height:100%;background:#2e7d32;border-radius:5px}
+.ab{color:#c62828;font-weight:600}[hidden]{display:none!important}.err{color:#c62828}
+</style></head><body>
+<header>RUBYRED · Attendance Master Dashboard</header>
+<main>
+<section id="login" class="card"><h3>Login</h3>
+<input id="u" placeholder="Username"><br><input id="p" type="password" placeholder="Password"><br>
+<div class="err" id="err"></div><button id="go">Login</button></section>
+
+<section id="app" hidden>
+<div class="card filters">
+<div><label>From</label><input type="date" id="from"></div>
+<div><label>To</label><input type="date" id="to"></div>
+<div><label>Department</label><select id="fd"></select></div>
+<div><label>Section</label><select id="fs"></select></div>
+<div><label>Status</label><select id="fst"><option value="">All</option><option>Attend</option><option>Absent</option></select></div>
+<div><label>Search worker</label><input id="q" placeholder="Name"></div>
+<button id="ref">Refresh (attendance + workers)</button></div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><h3>By department</h3><div class="wrap"><table id="bydept"></table></div></div>
+<div class="card"><h3>Not submitted yet <small id="pd"></small></h3><div id="pending"></div></div>
+<div class="card"><h3>Workers per card (from Workers tab)</h3><div id="rosterbox"></div></div>
+<div class="card"><h3>Details <small id="dc"></small></h3><div class="wrap"><table id="detail"></table></div></div>
+</section>
+</main>
+<script>
+const API = 'PASTE_WEB_APP_URL_HERE';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let C = {}, D = null;
+const iso = d => d.toLocaleDateString('en-CA');
+$('from').value = $('to').value = iso(new Date());
+
+async function load() {
+  const r = await (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({action:'dashboard', user:C.u, pass:C.p, from:$('from').value, to:$('to').value})})).json();
+  if (!r.ok) throw new Error(r.error);
+  D = r;
+  const cur = $('fd').value;
+  $('fd').innerHTML = '<option value="">All</option>' + r.depts.map(d => `<option>${esc(d)}</option>`).join('');
+  $('fd').value = cur; fillSec(); render();
+}
+function fillSec() {
+  const d = $('fd').value, cur = $('fs').value;
+  const secs = [...new Set(D.att.filter(x => !d || x.dept === d).map(x => x.section).filter(Boolean))];
+  $('fs').innerHTML = '<option value="">All</option>' + secs.map(s => `<option>${esc(s)}</option>`).join('');
+  $('fs').value = secs.includes(cur) ? cur : '';
+}
+function render() {
+  const d = $('fd').value, s = $('fs').value, st = $('fst').value, q = $('q').value.toLowerCase();
+  const base = D.att.filter(x => (!d || x.dept === d) && (!s || x.section === s));
+  const A = base.filter(x => x.status === 'Attend').length, B = base.length - A;
+  $('kpis').innerHTML = [['Total', base.length], ['Attend', A], ['Absent', B], ['Attendance %', base.length ? Math.round(A / base.length * 100) + '%' : '-']]
+    .map(k => `<div class="kpi"><b>${k[1]}</b>${k[0]}</div>`).join('');
+  const m = {}; base.forEach(x => { const o = m[x.dept] ||= {a:0, b:0}; x.status === 'Attend' ? o.a++ : o.b++; });
+  $('bydept').innerHTML = '<tr><th>Department</th><th>Attend</th><th>Absent</th><th>%</th><th></th></tr>' +
+    Object.keys(m).map(k => { const t = m[k].a + m[k].b, p = Math.round(m[k].a / t * 100);
+      return `<tr><td>${esc(k)}</td><td>${m[k].a}</td><td class="ab">${m[k].b}</td><td>${p}%</td><td><div class="bar"><i style="width:${p}%"></i></div></td></tr>`; }).join('');
+  // pending units for the "To" date
+  const to = $('to').value, done = new Set(D.att.filter(x => x.date === to).map(x => x.dept + '|' + x.section));
+  const pend = Object.keys(D.roster).filter(k => !done.has(k) && (!d || k.split('|')[0] === d))
+    .map(k => k.split('|')).map(([a, b]) => esc(a) + (b ? ' · ' + esc(b) : ''));
+  $('pd').textContent = '(' + to + ')';
+  $('pending').innerHTML = pend.length ? pend.join(' &nbsp;|&nbsp; ') : '✅ All submitted';
+  $('rosterbox').innerHTML = Object.keys(D.roster).map(k => { const [a, b] = k.split('|'); return esc(b || a) + ': <b>' + D.roster[k] + '</b>'; }).join(' &nbsp;|&nbsp; ') +
+    (Object.keys(D.unmatched).length ? '<p class="err">⚠ Not matched to any card (check spelling in Department column): ' + Object.keys(D.unmatched).map(k => esc(k) + ' (' + D.unmatched[k] + ')').join(', ') + '</p>' : '');
+  const det = base.filter(x => (!st || x.status === st) && (!q || String(x.name).toLowerCase().includes(q)));
+  $('dc').textContent = `(${det.length})`;
+  $('detail').innerHTML = '<tr><th>Date</th><th>Department</th><th>Section</th><th>Code</th><th>Worker</th><th>Job</th><th>Status</th><th>Time</th></tr>' +
+    det.slice(0, 500).map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.dept)}</td><td>${esc(x.section)}</td><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.job)}</td><td class="${x.status === 'Absent' ? 'ab' : ''}">${esc(x.status)}</td><td>${esc(x.time)}</td></tr>`).join('');
+}
+$('go').onclick = async () => {
+  C = {u:$('u').value.trim(), p:$('p').value}; $('err').textContent = '';
+  try { await load(); $('login').hidden = true; $('app').hidden = false; }
+  catch (e) { $('err').textContent = e.message; }
+};
+$('ref').onclick = () => load().catch(e => alert(e.message));
+$('fd').onchange = () => { fillSec(); render(); };
+['fs', 'fst'].forEach(i => $(i).onchange = render); $('q').oninput = render;
+</script></body></html>
