@@ -3,22 +3,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RUBYRED Attendance Dashboard</title>
 <style>
-:root{--r:#8b1a1a;--bg:#f6f1f1;--c:#fff;--t:#222;--b:#e4d6d6}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1010;--c:#2a1a1a;--t:#f3e8e8;--b:#4a2a2a}}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--t)}
-header{background:var(--r);color:#fff;padding:14px 18px;font-weight:700}
+:root{--r:#b3202a;--rd:#6e0d14;--bg:#12070a;--c:#1f0f13;--c2:#2a141a;--t:#f5e8e9;--m:#b99a9d;--b:#4a2229;--ok:#3fb950;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;color:var(--t);min-height:100vh;background:radial-gradient(900px 500px at 15% -10%,#4a0f19 0,transparent 60%),radial-gradient(700px 400px at 100% 100%,#2c0a10 0,transparent 60%),var(--bg);background-attachment:fixed}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes slideDown{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 #b3202a00}50%{box-shadow:0 0 16px 2px #b3202a99}}
+@keyframes grow{from{width:0}}
+header{background:linear-gradient(90deg,var(--rd),var(--r));color:#fff;padding:14px 18px;font-weight:700;letter-spacing:.5px;box-shadow:0 4px 20px #000a;animation:slideDown .5s ease}
+section{animation:fadeUp .45s ease both}
+.card{background:linear-gradient(160deg,var(--c2),var(--c));border:1px solid var(--b);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 6px 24px #0007}
+h3{margin:.2em 0 .6em}
+input:not([type=radio]),select{padding:11px;margin:4px 0;border:1px solid var(--b);border-radius:10px;font-size:15px;background:#15090c;color:var(--t);max-width:100%;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{outline:0;border-color:var(--r);box-shadow:0 0 0 3px #b3202a44}
+button{background:linear-gradient(135deg,var(--r),var(--rd));color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .2s}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 18px #b3202a77;filter:brightness(1.12)}
+button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:wait}
+button.alt{background:transparent;color:#ff8a92;border:1px solid var(--r)}
+table{width:100%;border-collapse:collapse}
+th{color:var(--m);font-weight:600}tbody tr,tr{transition:background .2s}tr:hover td{background:#ffffff08}
+[hidden]{display:none!important}.err{color:var(--bad);min-height:20px}
 main{max-width:1000px;margin:0 auto;padding:16px}
-.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:16px;margin-bottom:12px}
-input,select{padding:10px;margin:4px 0;border:1px solid var(--b);border-radius:8px;font-size:15px;background:var(--bg);color:var(--t);max-width:100%}
-button{background:var(--r);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer}
-.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filters label{font-size:12px;display:block}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.kpi{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;text-align:center}
-.kpi b{font-size:26px;display:block}
-.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filters label{font-size:12px;display:block;color:var(--m)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:linear-gradient(160deg,var(--c2),var(--c));border:1px solid var(--b);border-radius:14px;padding:14px;text-align:center;color:var(--m);animation:pop .45s ease both;animation-delay:calc(var(--i,0)*80ms)}
+.kpi b{font-size:28px;display:block;color:var(--t)}
+.wrap{overflow-x:auto}table{font-size:14px}
 td,th{padding:8px;border-bottom:1px solid var(--b);text-align:left;white-space:nowrap}
-.bar{height:10px;background:#d9534f55;border-radius:5px;min-width:80px}.bar i{display:block;height:100%;background:#2e7d32;border-radius:5px}
-.ab{color:#c62828;font-weight:600}[hidden]{display:none!important}.err{color:#c62828}
+.bar{height:10px;background:#ffffff14;border-radius:5px;min-width:80px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#238636,#3fb950);border-radius:5px;animation:grow 1s ease}
+.ab{color:var(--bad);font-weight:600}
 </style></head><body>
 <header>RUBYRED · Attendance Master Dashboard</header>
 <main>
@@ -70,7 +87,7 @@ function render() {
   const base = D.att.filter(x => (!d || x.dept === d) && (!s || x.section === s));
   const A = base.filter(x => x.status === 'Attend').length, B = base.length - A;
   $('kpis').innerHTML = [['Total', base.length], ['Attend', A], ['Absent', B], ['Attendance %', base.length ? Math.round(A / base.length * 100) + '%' : '-']]
-    .map(k => `<div class="kpi"><b>${k[1]}</b>${k[0]}</div>`).join('');
+    .map((k, i) => `<div class="kpi" style="--i:${i}"><b>${k[1]}</b>${k[0]}</div>`).join('');
   const m = {}; base.forEach(x => { const o = m[x.dept] ||= {a:0, b:0}; x.status === 'Attend' ? o.a++ : o.b++; });
   $('bydept').innerHTML = '<tr><th>Department</th><th>Attend</th><th>Absent</th><th>%</th><th></th></tr>' +
     Object.keys(m).map(k => { const t = m[k].a + m[k].b, p = Math.round(m[k].a / t * 100);
