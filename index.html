@@ -66,7 +66,7 @@ input[type=radio]{accent-color:#ff4d5a;width:20px;height:20px;margin:0;cursor:po
 <div id="okpop" class="ov" hidden><div class="card ctr"><div class="check">✓</div><h3>Attendance submitted</h3><p id="okmsg"></p></div></div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbzIcqxsT0HbuNT6FwOYg152IyAH7R_QWritwlDJI2AxHjDJKlchaCKw7cR93y3lUYz9Kg/exec';
+const API = 'https://script.google.com/macros/s/AKfycbyA80LQ9bH5Jkr-DFeQcyKleZrBgBUJ_kEdZFhwUfkxBx7XOVy_X9KVejTxPXXGrgsCAA/exec';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const call = async p => (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(p)})).json();
